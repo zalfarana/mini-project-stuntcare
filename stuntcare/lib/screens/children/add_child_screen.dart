@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/child_model.dart';
 import '../../providers/child_provider.dart';
 
 class AddChildScreen extends StatefulWidget {
@@ -22,11 +23,16 @@ class _AddChildScreenState extends State<AddChildScreen> {
   }
 
   Future<void> _pickDate() async {
+    // Batas: hanya boleh anak usia 0-60 bulan (5 tahun)
+    final now = DateTime.now();
+    final earliestAllowed = DateTime(now.year - 5, now.month, now.day);
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().subtract(const Duration(days: 365)),
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      initialDate: _tanggalLahir ?? now.subtract(const Duration(days: 365)),
+      firstDate: earliestAllowed,
+      lastDate: now,
+      helpText: 'Pilih tanggal lahir (maks. 5 tahun lalu)',
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(primary: Color(0xFF2E7D32)),
@@ -34,7 +40,9 @@ class _AddChildScreenState extends State<AddChildScreen> {
         child: child!,
       ),
     );
-    if (picked != null) setState(() => _tanggalLahir = picked);
+    if (picked != null) {
+      setState(() => _tanggalLahir = picked);
+    }
   }
 
   Future<void> _submit() async {
@@ -42,6 +50,22 @@ class _AddChildScreenState extends State<AddChildScreen> {
     if (_tanggalLahir == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Tanggal lahir wajib dipilih.')),
+      );
+      return;
+    }
+
+    // Validasi usia maks 60 bulan
+    final now = DateTime.now();
+    int usiaBulan = (now.year - _tanggalLahir!.year) * 12 +
+        (now.month - _tanggalLahir!.month);
+    if (now.day < _tanggalLahir!.day) usiaBulan--;
+    if (usiaBulan > ChildModel.maxUsiaDeteksi) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Hanya anak berusia 0-${ChildModel.maxUsiaDeteksi} bulan (0-5 tahun) yang dapat didaftarkan. Usia: $usiaBulan bulan.'),
+          backgroundColor: const Color(0xFFF57C00),
+        ),
       );
       return;
     }

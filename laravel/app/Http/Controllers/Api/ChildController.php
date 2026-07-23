@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use Carbon\Carbon;
 use App\Models\Child;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +35,16 @@ class ChildController extends Controller
     public function store(StoreChildRequest $request)
     {
         $data            = $request->validated();
-        $data['user_id'] = $request->user()->id; // Diambil dari token, bukan dari request body
+        $data['user_id'] = $request->user()->id;
+
+        // Validasi usia: hanya anak 0-60 bulan yang boleh didaftarkan
+        $usiaBulan = (int) Carbon::parse($data['tanggal_lahir'])->diffInMonths(now());
+        if ($usiaBulan > 60) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya anak berusia 0-60 bulan (0-5 tahun) yang dapat didaftarkan. Usia berdasarkan tanggal lahir: ' . $usiaBulan . ' bulan.',
+            ], 422);
+        }
 
         $child = Child::create($data);
 
@@ -88,6 +98,17 @@ class ChildController extends Controller
             'jenis_kelamin' => 'sometimes|in:L,P',
             'tanggal_lahir' => 'sometimes|date|before_or_equal:today',
         ]);
+
+        // Validasi usia jika tanggal lahir diubah
+        if ($request->has('tanggal_lahir')) {
+            $usiaBulan = (int) Carbon::parse($request->tanggal_lahir)->diffInMonths(now());
+            if ($usiaBulan > 60) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya anak berusia 0-60 bulan (0-5 tahun) yang dapat didaftarkan. Usia berdasarkan tanggal lahir: ' . $usiaBulan . ' bulan.',
+                ], 422);
+            }
+        }
 
         $child = Child::find($id);
 

@@ -43,6 +43,14 @@ class PredictionController extends Controller
         // Hitung usia dalam bulan berdasarkan tanggal lahir
         $usiaBulan = (int) Carbon::parse($child->tanggal_lahir)->diffInMonths(now());
 
+        // Validasi usia: hanya anak 0-60 bulan yang bisa dideteksi
+        if ($usiaBulan > 60) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Deteksi stunting hanya tersedia untuk anak usia 0-60 bulan (0-5 tahun). Usia anak saat ini: ' . $usiaBulan . ' bulan.',
+            ], 422);
+        }
+
         // Encode jenis kelamin: L = 0, P = 1
         $gender = $child->jenis_kelamin === 'L' ? 0 : 1;
 

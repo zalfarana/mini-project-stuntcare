@@ -206,24 +206,57 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                 const SizedBox(height: 16),
               ],
 
+              // ── Warning jika usia > 60 bulan ─────────────────
+              if (!child.canPredict) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3E0),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFFB74D)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded,
+                          color: Color(0xFFF57C00), size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Anak sudah berusia ${child.usiaBulan} bulan (>${ChildModel.maxUsiaDeteksi} bulan). Deteksi stunting hanya tersedia untuk usia 0-60 bulan.',
+                          style: const TextStyle(
+                              color: Color(0xFFE65100), fontSize: 12, height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
               // ── Predict Button ────────────────────────────────
               SizedBox(
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed: () async {
-                    await Navigator.pushNamed(
-                        context, '/prediction-input',
-                        arguments: child);
-                    _loadHistory();
-                  },
+                  onPressed: child.canPredict
+                      ? () async {
+                          await Navigator.pushNamed(
+                              context, '/prediction-input',
+                              arguments: child);
+                          _loadHistory();
+                        }
+                      : null,
                   icon: const Icon(Icons.analytics_outlined),
-                  label: const Text(
-                    'Mulai Prediksi Stunting',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  label: Text(
+                    child.canPredict
+                        ? 'Mulai Prediksi Stunting'
+                        : 'Usia Melebihi Batas Deteksi',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2E7D32),
                     foregroundColor: Colors.white,
+                    disabledBackgroundColor: Colors.grey[300],
+                    disabledForegroundColor: Colors.grey[500],
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                     elevation: 0,

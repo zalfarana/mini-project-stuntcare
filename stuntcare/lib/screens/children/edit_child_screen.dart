@@ -38,11 +38,17 @@ class _EditChildScreenState extends State<EditChildScreen> {
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final earliestAllowed = DateTime(now.year - 5, now.month, now.day);
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: _tanggalLahir,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      initialDate: _tanggalLahir.isBefore(earliestAllowed)
+          ? earliestAllowed
+          : _tanggalLahir,
+      firstDate: earliestAllowed,
+      lastDate: now,
+      helpText: 'Pilih tanggal lahir (maks. 5 tahun lalu)',
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(primary: Color(0xFF2E7D32)),
@@ -55,6 +61,22 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
+    // Validasi usia maks 60 bulan
+    final now = DateTime.now();
+    int usiaBulan = (now.year - _tanggalLahir.year) * 12 +
+        (now.month - _tanggalLahir.month);
+    if (now.day < _tanggalLahir.day) usiaBulan--;
+    if (usiaBulan > ChildModel.maxUsiaDeteksi) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Hanya anak berusia 0-${ChildModel.maxUsiaDeteksi} bulan (0-5 tahun) yang dapat didaftarkan. Usia: $usiaBulan bulan.'),
+          backgroundColor: const Color(0xFFF57C00),
+        ),
+      );
+      return;
+    }
 
     final tanggalStr =
         '${_tanggalLahir.year}-${_tanggalLahir.month.toString().padLeft(2, '0')}-${_tanggalLahir.day.toString().padLeft(2, '0')}';

@@ -64,6 +64,21 @@ class _PredictionInputScreenState extends State<PredictionInputScreen> {
         ModalRoute.of(context)!.settings.arguments as ChildModel;
     final predProv = context.watch<PredictionProvider>();
 
+    // Safety guard: jika usia > 60 bulan, kembali
+    if (!child.canPredict) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Deteksi stunting hanya untuk usia 0-${ChildModel.maxUsiaDeteksi} bulan. Usia anak: ${child.usiaBulan} bulan.'),
+            backgroundColor: const Color(0xFFF57C00),
+          ),
+        );
+        Navigator.pop(context);
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF1F8E9),
       appBar: AppBar(

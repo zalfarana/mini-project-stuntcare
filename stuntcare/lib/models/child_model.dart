@@ -73,6 +73,12 @@ class ChildModel {
     }
   }
 
+  /// Batas usia maksimal deteksi stunting (60 bulan / 5 tahun)
+  static const int maxUsiaDeteksi = 60;
+
+  /// Apakah anak masih bisa dideteksi stunting (usia 0-60 bulan)
+  bool get canPredict => usiaBulan <= maxUsiaDeteksi;
+
   /// Menghitung usia anak dalam tahun
   int get usiaTahun => usiaBulan ~/ 12;
 
